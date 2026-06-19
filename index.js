@@ -7,7 +7,7 @@ import { Book } from './model/book.js';
 
 const app = express();
 
-mongoose.connect('mongodb://localhost:27017/repomap')
+mongoose.connect('mongodb+srv://peter:QnrYHVaer5BvFvnQ@cluster0.gqtnlmv.mongodb.net/auth?appName=Cluster0')
 .then(()=>console.log("mongodb connected"))
 .catch((err)=>console.log(err))
 
@@ -21,7 +21,7 @@ app.post('/signup', async (req, res)=>{
             return res.status(400).json({message: "userName already taken"})
         }
         const hashedPassword = await bcrypt.hash(password, 10)
-        const newUser = new User({ fullName, userName, password: hashedPassword })
+        const newUser = new User({ fullName, userName, password: hashedPassword, role: "user" })
         await newUser.save()
         return res.status(200).json({message: "Account created successfully!"})
     }catch (err){
@@ -43,7 +43,7 @@ app.post('/login', async (req, res)=>{
             return res.status(400).json({message: "Incorrect user or password!"})
         }
 
-        const token = jwt.sign({id:user.id, fullName:user.fullName}, "123", {expiresIn:"1h"})
+        const token = jwt.sign({id:user.id, fullName:user.fullName, role: user.role}, "123")
         return res.status(200).json({
             message: "Login completed!",
             token : token
@@ -67,6 +67,9 @@ app.get('/books', auth, async (req, res)=>{
 
 app.post('/books', auth, async (req,res)=>{
     try{
+        if(req.user.role !== "admin") {
+            return res.status(401).json({message: "Not authorized!"})
+        }
         const book = new Book({
             title: req.body.title,
             author: req.body.author,
